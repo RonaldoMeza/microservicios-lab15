@@ -1,0 +1,14 @@
+**/.git
+**/bin
+**/obj
+**/.vs
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.Local.json
+**/*.user
+**/*.suo
+**/*.log
+**/docs
+**/database
+**/*.md

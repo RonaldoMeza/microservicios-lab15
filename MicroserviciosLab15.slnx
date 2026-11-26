@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/VeterinariaApi/">
+    <Project Path="VeterinariaApi/Veterinaria.Api/Veterinaria.Api.csproj" />
+    <Project Path="VeterinariaApi/Veterinaria.Datos/Veterinaria.Datos.csproj" />
+    <Project Path="VeterinariaApi/Veterinaria.Entidades/Veterinaria.Entidades.csproj" />
+    <Project Path="VeterinariaApi/Veterinaria.Negocio/Veterinaria.Negocio.csproj" />
+  </Folder>
+  <Project Path="GatewayApi/GatewayApi.csproj" />
+  <Project Path="ServiciosVeterinariosApi/ServiciosVeterinariosApi.csproj" />
+</Solution>
