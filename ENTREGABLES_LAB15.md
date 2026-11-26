@@ -5,7 +5,11 @@ VeterinariaApi conserva las cuatro capas del LAB14: propietarios, mascotas, usua
 
 ## Direcciones y rutas
 Repositorio: https://github.com/RonaldoMeza/microservicios-lab15
-Direcciones públicas de gateway, API veterinaria y catálogo: pendientes del despliegue final.
+Gateway: https://gateway-veterinaria-lab15.onrender.com
+API veterinaria: https://veterinaria-api-t7cl.onrender.com
+Catálogo: https://servicios-veterinaria-api.onrender.com
+Hosting: Render Web Services con Docker, plan Free. Base de datos: Azure SQL Database, oferta gratuita serverless.
+Elegí Render porque permite publicar las tres aplicaciones .NET mediante Docker y configurar sus secretos por variables de entorno. Conservé Azure SQL porque permite reutilizar SQL Server y EF Core sin cambiar el proveedor ni el modelo existente.
 Base local para todas las pruebas: http://localhost:5100
 
 | Upstream | Método | Downstream local | Token | Dirección pública |
@@ -19,6 +23,53 @@ Base local para todas las pruebas: http://localhost:5100
 | /gateway/servicios{everything} | GET | localhost:5056/api/servicios{everything} | Sí | Pendiente |
 
 Las rutas GET públicas en Ocelot no anulan los atributos Authorize del LAB14. Se conserva ese comportamiento deliberadamente.
+
+### Tabla de rutas públicas
+Todas las rutas upstream usan la base https://gateway-veterinaria-lab15.onrender.com.
+
+| Upstream | Método | Downstream público | Token |
+|---|---|---|---|
+| /gateway/auth/{everything} | POST | https://veterinaria-api-t7cl.onrender.com/api/auth/{everything} | No |
+| /gateway/auth/perfil | GET | https://veterinaria-api-t7cl.onrender.com/api/auth/perfil | Sí |
+| /gateway/mascotas{everything} | GET | https://veterinaria-api-t7cl.onrender.com/api/mascotas{everything} | Lista no; detalle sí en API |
+| /gateway/mascotas{everything} | POST, PUT, DELETE | https://veterinaria-api-t7cl.onrender.com/api/mascotas{everything} | Sí |
+| /gateway/propietarios{everything} | GET | https://veterinaria-api-t7cl.onrender.com/api/propietarios{everything} | Sí en API |
+| /gateway/propietarios{everything} | POST, PUT, DELETE | https://veterinaria-api-t7cl.onrender.com/api/propietarios{everything} | Sí |
+| /gateway/servicios{everything} | GET | https://servicios-veterinaria-api.onrender.com/api/servicios{everything} | Sí |
+
+### Evidencias confirmadas en nube
+Se confirmó el listado de mascotas por el gateway conectado a Azure SQL. El usuario registró las dos cuentas con 201 y confirmó en SQL sus roles Recepcionista y Veterinario. Las demás capturas públicas deben realizarse; no se consideran completadas por existir las pruebas locales.
+
+### Capturas de configuración
+1. Abrir GatewayApi/ocelot.Production.json: mostrar todos los bloques Routes, destinos HTTPS, puerto 443 y BaseUrl. Si no cabe, tomar capturas consecutivas con líneas solapadas. Nombre: configuracion-produccion-01.png, 02.png, etc.
+2. Mostrar el inicio de GatewayApi/Program.cs donde se cargan ocelot.json y la variante por entorno. Nombre: carga-configuracion-produccion.png.
+3. Adjuntar la captura local de las tres terminales con sus puertos.
+4. Adjuntar los tres servicios Live de Render sin mostrar variables secretas.
+
+La aplicación usa ocelot.json localmente y lo complementa con ocelot.Production.json en Production. Las variables de Render tienen prioridad final. La configuración pública nueva debe estar desplegada antes de presentar su captura como versión publicada.
+
+### Pruebas de nube en Postman
+Base: https://gateway-veterinaria-lab15.onrender.com/gateway.
+Body raw JSON. En solicitudes protegidas, Authorization → Bearer Token.
+Hacer login con las cuentas de nube y SUS contraseñas privadas; las claves de demostración local no se aplican a Azure.
+
+| Captura | Solicitud | Preparación y resultado esperado |
+|---|---|---|
+| nube-01-publico-200.png | GET /mascotas | Sin token; 200 y lista |
+| nube-02-sin-token-401.png | GET /servicios | No Auth; 401 |
+| nube-03-login-200.png | POST /auth/login | Recepcionista; 200 y token. Ocultar contraseña y token en evidencia pública |
+| nube-04-catalogo-200.png | GET /servicios | Token Recepcionista; 200 lista |
+| nube-05-detalle-200.png | GET /servicios/1 | Token; 200 detalle |
+| nube-06-inexistente-404.png | GET /servicios/9999 | Token; 404 |
+| nube-07-creacion-201.png | POST /propietarios | Token Recepcionista y JSON temporal de abajo; 201, guardar ID |
+| nube-08-actualizacion-204.png | PUT /propietarios/ID | Añadir idPropietario al JSON, cambiar teléfono; 204 vacío |
+| nube-09-rol-403.png | DELETE /propietarios/ID | Hacer login Veterinario y usar su token; 403, conserva registro |
+| nube-10-eliminacion-204.png | DELETE /propietarios/ID | Restaurar token Recepcionista; 204 |
+| nube-11-caida-502.png | GET /servicios | Token vigente; detener únicamente el catálogo en Render; esperado 502 |
+| nube-12-aislamiento-200.png | GET /mascotas | Con catálogo detenido; 200. Reactivar catálogo después |
+
+Reutilizar la captura de registro 201 ya obtenida como evidencia adicional, ocultando la contraseña. Para cada captura mostrar método, URL pública completa, código y respuesta cuando exista.
+Si suspender el servicio en Render devuelve una respuesta propia de la plataforma en lugar de 502, conservar el resultado real y detener esa prueba para ajustar la demostración; no presentar otro código como 502.
 
 ## Ejecución y capturas
 Desde la raíz abrir tres terminales, ejecutando una aplicación por terminal:
@@ -92,9 +143,10 @@ Subir video como no listado o con acceso por enlace y comprobar reproducción co
 - [x] Clave compartida configurada en nuevos proyectos.
 - [x] Pruebas locales verificadas por el gateway.
 - [ ] Capturas locales realizadas manualmente.
-- [ ] Repositorio nuevo publicado al recibir indicación.
-- [ ] Investigar proveedores gratuitos vigentes y justificar elección.
-- [ ] Desplegar tres aplicaciones y BD al recibir confirmación.
-- [ ] Actualizar hosts públicos en rutas y tabla.
+- [x] Repositorio nuevo publicado.
+- [x] Render Free y Azure SQL seleccionados y justificados.
+- [x] Tres aplicaciones desplegadas y Azure SQL conectada; listado por gateway confirmado.
+- [x] Hosts públicos documentados y archivo de configuración Production preparado.
+- [ ] Confirmar despliegue del archivo ocelot.Production.json antes de su captura.
 - [ ] Capturas locales y públicas, ocelot completo y terminales.
 - [ ] Video mínimo 10 minutos con cámara, enlace accesible y agregado al Word.

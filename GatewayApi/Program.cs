@@ -6,6 +6,7 @@ using Ocelot.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
+builder.Configuration.AddJsonFile($"ocelot.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
 // Cargar de nuevo las variables permite sobreescribir ocelot.json en Render.
 builder.Configuration.AddEnvironmentVariables();
 foreach (var route in builder.Configuration.GetSection("Routes").GetChildren())
